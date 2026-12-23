@@ -498,7 +498,7 @@ function readNumbers(s) {
     if (v != null && v < 1000 && !m[2] && v > 9) v *= 1000;           // "150" means 150 thousand
     if (v != null && v <= 900000 && v !== out.year) { out.mileage = v; break; }
   }
-  for (const p of [String.raw`(?:السعر|سعر|المطلوب|مطلوب|price|asking|بسعر)[^\d\n]{0,16}` + NUM + TH, NUM + TH + String.raw` ?(?:ريال|ر ?\. ?ق|qar|qr)\b`, '(?:qar|qr)[ :]*' + NUM + TH]) {
+  for (const p of [String.raw`(?:السعر|سعر|المطلوب|مطلوب|price|asking|بسعر)[^\d\n]{0,16}` + NUM + TH, NUM + TH + String.raw` ?(?:ريال|ر ?\. ?ق|qar|qr)\b`, String.raw`(?:(?<!\w)(?:qar|qr)|(?<!\w)ر ?\. ?ق\.?)[ :]*` + NUM + TH]) {
     const m = search(p, t);
     if (!m) continue;
     let v = numOf(m[1], m[2]);
@@ -554,6 +554,7 @@ function readName(s) {
   return [brand, cls, trim];
 }
 function pathOf(u) { try { u = decodeURIComponent(u); } catch (e) { /* keep it as it is */ } return u.replace(/^https?:\/\/[^/?#]*/i, '').replace(/[?#][^]*$/, '').replace(/;[^/]*$/, ''); }
+const FB_TEXT = /marketplace|listed (?:[\p{L}\p{N}_]+ ){1,4}ago|driven [\d,.]+ ?k(?:ilo)?m|joined facebook|تم (?:الإدراج|الادراج)|تمت (?:القيادة|قيادة)|ماركت ?بليس/iu;      // words Facebook writes around an ad
 function readAd(p) {
   const all = strip(str(p.text));
   if (!all) throw new Tell('Paste a link or the text of an ad first.');
@@ -561,11 +562,13 @@ function readAd(p) {
   if (at >= 0) return { found: true, car: { source: SITES[a.site[at]], make: text('make', at) || '', model: text('model', at) || '', trim: text('trim', at) || '', year: a.year[at], mileage: a.km[at], price: a.price[at], url: url(at), gear: text('gear', at) || '',
     cylinders: a.cylinders[at] || null, seller_type: ['', 'Private', 'Showroom'][a.seller[at]], condition: SITES[a.site[at]] === 'Mzad' ? conditions.filter(c => says(at, c)) : [] } };
   const s = cut(all, 6000), low = s.toLowerCase(), car = { source: Object.entries(D.names.site_of).find(([k]) => low.includes(k))?.[1] };
+  if (!car.source && FB_TEXT.test(s)) car.source = FB;
   const l = s.match(/https?:\/\/\S+/), body = s.replace(/https?:\/\/\S+/g, u => ` ${pathOf(u).replace(/[_\-/]+/g, ' ')} `);
   car.url = l ? l[0].replace(/[).,]+$/, '') : '';
   Object.assign(car, readNumbers(l && s.length - l[0].length < 8 ? body.replace(/(?:id )?\d{5,}\s*$/, '') : body));
   const [b, c, t] = readName(body), f = readFacts(body);
   Object.assign(car, { make: b, model: c, trim: t, gear: f.gear, cylinders: f.cylinders, condition: conditions.filter(x => f[x]) });
+  if (l && car.source === FB && s.length - l[0].length < 40 && !b) return { found: false, link_only: true, car: { source: FB, url: car.url } };       // a Facebook link holds only a number
   return { found: false, car: Object.fromEntries(Object.entries(car).filter(([, v]) => v != null && v !== '')) };
 }
 
