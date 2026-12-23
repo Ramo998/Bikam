@@ -1,4 +1,4 @@
-const PHOTOS='8910397a',PHOTOS_SIZE=14285822,VERSION='2026-12-23-682cd2';
+const PHOTOS='8910397a',PHOTOS_SIZE=14285822,VERSION='2026-12-23-7f5a33';
 let S=null;                                   // everything the app told us at the start
 const $=(q,r=document)=>r.querySelector(q);
 // h('div.card',{...},children): text is always set as text, so an ad title can never run as code
@@ -68,7 +68,7 @@ function pageCheck(m,q){
  chips.forEach(c=>c.firstChild.addEventListener('change',e=>{if(e.target.checked)(opposite[e.target.value]||[]).forEach(o=>{$(`input[value=${o}]`,f).checked=false})}));
  const btn=h('button',{type:'submit'},'Check the price'),miss=h('div');
  const f=h('form.card',{hidden:true,style:'margin-top:24px',onsubmit:e=>{e.preventDefault();run()}},h('h2','The car'),miss,
-  h('div.grid',cf.els,field('Year',num('year',q.year,'2021',{maxlength:4})),field('Mileage (km)',num('mileage',q.mileage&&fmt(+q.mileage),'90,000',{onblur:nice})),field('Asking price (QAR)',num('price',q.price&&fmt(+q.price),'120,000',{onblur:nice})),field('Where is the ad?',sel('source',S.sources.map(x=>[x,x.split(' ')[0]]),q.source))),
+  h('div.grid',cf.els,field('Year',num('year',q.year,'2021',{maxlength:4})),field('Mileage (km)',num('mileage',q.mileage&&fmt(+q.mileage),'90,000',{onblur:nice})),field('Asking price (QAR)',num('price',q.price&&fmt(+q.price),'120,000',{onblur:nice})),field('Where is the ad?',sel('source',S.sources.map(x=>[x,x.replace(' Marketplace','')]),q.source))),
   h('div',{style:'margin-top:16px'},h('div.small.mute','What do you know about it?'),h('div.chips',chips)),
   h('details',{style:'margin-top:16px',open:!!(q.url||q.notes)},h('summary','More details'),h('div.grid',{style:'margin-top:12px'},
    field('Gearbox',sel('gear',[['','Not sure'],'Automatic','Manual'],q.gear)),field('Cylinders',sel('cylinders',[['','Not sure'],3,4,5,6,8,10,12].map(x=>Array.isArray(x)?x:[x,x]),q.cylinders)),
@@ -470,6 +470,7 @@ No version was chosen, so different versions are mixed in. = لم تختر ال�
 Choose the exact version. It is the best way to get a sharper answer. = اختر الإصدار بالضبط. هذه أفضل طريقة للحصول على جواب أدق.
 No ad near this year says '{0}', so the estimate comes from the class in general. = لا يوجد إعلان قريب من هذه السنة يذكر {0}، لذلك التقدير مبني على الفئة بشكل عام.
 Check that '{0}' is the right version. = تأكد أن {0} هو الإصدار الصحيح.
+There are no Qatar Living ads in the data yet. Mzad prices are used until you press Quick update. = لا توجد إعلانات Qatar Living في البيانات بعد. نستخدم أسعار Mzad إلى أن تضغط «تحديث سريع».
 There are no Facebook ads in the data. Mzad prices are used, because both are mostly private sellers. = لا توجد إعلانات فيسبوك في البيانات. نستخدم أسعار Mzad لأن أغلب البائعين في الموقعين أفراد.
 There are few cars like this for sale. Look at the similar ads yourself before you decide. = السيارات المشابهة المعروضة قليلة. راجع الإعلانات المشابهة بنفسك قبل أن تقرر.
 The app cannot see the car. These are asking prices, and cars often sell for a bit less. = التطبيق لا يرى السيارة. هذه أسعار معروضة، وغالبًا تُباع السيارات بأقل قليلًا.
@@ -786,7 +787,7 @@ is ready ({0#} MB, {1#} ads, {2#} saved cars). It is in your "{3}" folder. Right
 Bikam on your iPhone = Bikam على iPhone
 The iPhone app works without internet and without this Mac. It needs one file with the ads and prices. Make a new file after each update here. = تطبيق iPhone يعمل بدون إنترنت وبدون هذا الجهاز. يحتاج فقط ملفًا واحدًا فيه الإعلانات والأسعار. اصنع ملفًا جديدًا بعد كل تحديث هنا.
 Get new ads = اجلب إعلانات جديدة
-Reads all sites at the same time. A quick update stops at the ads it already has, and once every {0#} days is enough. For QatarSale and Mzad a browser window opens: leave it open, and if you see a "verify you are human" box there, click it. You can keep using the app. = يقرأ كل المواقع في نفس الوقت. التحديث السريع يتوقف عند الإعلانات الموجودة لديك، ومرة كل {0:day} تكفي. في QatarSale وMzad تفتح نافذة متصفح: اتركها مفتوحة، وإذا ظهر مربع «تحقق أنك إنسان» فاضغط عليه. يمكنك متابعة استخدام التطبيق.
+Reads all sites at the same time. A quick update stops at the ads it already has, and once every {0#} days is enough. For QatarSale, Mzad and Qatar Living a browser window opens: leave them open, and if you see a "verify you are human" box there, click it. You can keep using the app. = يقرأ كل المواقع في نفس الوقت. التحديث السريع يتوقف عند الإعلانات الموجودة لديك، ومرة كل {0:day} تكفي. في QatarSale وMzad وQatar Living تفتح نافذة متصفح: اتركها مفتوحة، وإذا ظهر مربع «تحقق أنك إنسان» فاضغط عليه. يمكنك متابعة استخدام التطبيق.
 Quick update (newest ads) = تحديث سريع (أحدث الإعلانات)
 Full update (all ads, takes hours) = تحديث كامل (كل الإعلانات، يستغرق ساعات)
 Priced best = الأدق تسعيرًا

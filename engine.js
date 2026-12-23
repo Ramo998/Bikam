@@ -3,7 +3,8 @@
 (function (root) {
 'use strict';
 
-const FB = 'Facebook Marketplace', SOURCES = ['QatarSale', 'Mzad', 'QMotor', 'QIC', FB], SITES = SOURCES.slice(0, 4);
+const FB = 'Facebook Marketplace';
+let SITES = ['QatarSale', 'Mzad', 'QMotor', 'QIC'], SOURCES = [...SITES, FB];             // the data file brings its own list
 const STATUS = ['Watching', 'Contacted', 'Seen', 'Offer made', 'Bought', 'Passed'];
 const HIGH = 0.085, MEDIUM = 0.15, NONE = 65535, own = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
 const CATS = ['make', 'class_', 'trim_', 'source', 'body', 'drive', 'gear', 'city'];
@@ -193,7 +194,7 @@ async function load(file) {
   if (raw.byteLength < 12 || new TextDecoder().decode(new Uint8Array(raw, 0, 8)) !== 'BIKAM001') throw wrong;
   const size = new DataView(raw).getUint32(8, true), base = 12 + size;
   try { head = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 12, size))); } catch (e) { throw wrong; }
-  if (head.format !== 1) throw new Tell('This file was made by a newer Bikam. Update the iPhone app first.');
+  if (head.format !== 1 && head.format !== 2) throw new Tell('This file was made by a newer Bikam. Update the iPhone app first.');
   const col = c => new KIND[c.type](raw, base + c.at, c.n), d = { ...head, a: {}, n: head.ads.id.n };
   for (const [k, v] of Object.entries(head.ads)) d.a[k] = v.code ? { words: v.words, code: col(v.code) } : k === 'deals' ? Object.fromEntries(Object.entries(v).map(([x, y]) => [x, col(y)])) : col(v);
   d.link = head.link.split('\n'); d.title = head.title.split('\n');
@@ -210,7 +211,7 @@ async function load(file) {
   for (let i = 0; i < d.n; i++) { d.y[i] = Math.log(d.a.price[i]); d.lk[i] = Math.log1p(d.a.km[i] / 1000); d.mon[i] = d.a.days[i] === NONE ? 0 : Math.min(48, d.a.days[i] / 30.4); }
   d.byId = null; d.A = readAdvice(d); d.start.usable = d.n;
   for (const m of Object.values(NC)) m.clear();
-  D = d; d.brands = new Map(head.names.tree.map(b => [brandKey(b[0]), b])); d.brandNames = new Set(head.names.tree.map(b => b[0]));
+  D = d; SITES = head.sites; SOURCES = [...SITES, FB]; d.brands = new Map(head.names.tree.map(b => [brandKey(b[0]), b])); d.brandNames = new Set(head.names.tree.map(b => b[0]));
   return { now: d.now, n: d.n };
 }
 const text = (c, i) => { const k = D.a[c].code[i]; return k === NONE ? null : D.a[c].words[k]; };
@@ -218,11 +219,12 @@ const days = i => D.a.days[i] === NONE ? null : D.a.days[i];
 const says = (i, f) => (D.a.facts[i] >> D.fact_names.indexOf(f)) & 1;
 function url(i) { const u = D.link[i]; return /^https?:\/\//.test(u) || !u ? u : D.links[SITES[D.a.site[i]]] + encodeURI(u); }
 
-/* the site and the ad number at the end of the link: works with /en/ or /ar/ and with tracking codes */
+/* the site and the ad number in the link: works with /en/ or /ar/ and with tracking codes */
 function urlKey(u) {
   const m = strip(String(u || '')).match(/^[a-z][a-z\d+.-]*:\/\/([^/?#]*)([^?#]*)/i);
   if (!m || !m[1]) return null;
-  const n = m[2].match(/(\d{3,})\/?$/);
+  // Qatar Living: /en/vehicles/cars/208401_hyundai_palisade_2022, elsewhere the number stands at the end
+  const n = m[2].match(/qatarliving/i.test(m[1]) ? /\/(\d{3,})(?:_[^/]*)?\/?$/ : /(\d{3,})\/?$/);
   return n ? m[1].toLowerCase().replace(/www\./g, '') + ':' + n[1] : null;
 }
 function rowOf(u) {
@@ -340,7 +342,7 @@ function adJson(i, same = false) {
     sold: !!a.sold[i], days: days(i), url: u.startsWith('http') ? u : '', title: D.title[i], same: !!same, seller: a.seller[i] === 2 ? 'Showroom' : 'Private', facts: mzad ? D.fact_names.filter((f, k) => (a.facts[i] >> k) & 1) : [] };
 }
 function check(p, brief = false) {
-  const car = readCar(p), { year, mileage: km, price: ask } = car, base = car.source === FB ? 'Mzad' : car.source, row = { ...car, source: base };
+  const car = readCar(p), { year, mileage: km, price: ask } = car, base = D.curve[car.source] ? car.source : 'Mzad', row = { ...car, source: base };
   const one = predict(row), d = one.d, name = carName(car.make, car.model, car.trim), effects = D.effect;
   if (!D.byClass.has(d.ck)) return { car, name, verdict: 'unsure', words: 'Not enough data', tone: 'unsure', fair: null, reason: 'There are no ads for this class in your data, so the app cannot say what it is worth.' };
   // Good news counts once, and only on Mzad and Facebook: on showroom sites good condition is already normal.
@@ -363,7 +365,7 @@ function check(p, brief = false) {
   explain(out, car, s, known, sz);
   out.condition = applied;
   out.steps = priceSteps(car, row, one, applied, fair);
-  out.sites = SITES.map(x => ({ site: x, price: rnd(Math.exp((x === base ? one : predict({ ...row, source: x })).p + effect)), here: x === base }));
+  out.sites = SITES.filter(x => D.curve[x]).map(x => ({ site: x, price: rnd(Math.exp((x === base ? one : predict({ ...row, source: x })).p + effect)), here: x === base }));
   out.plan = plan(ask, out, v);
   out.message = messages(car, out);
   const k = D.classes[d.ck] || {};
@@ -388,6 +390,7 @@ function explain(out, car, s, known, sz) {
   if (!car.trim) { why.push('No version was chosen, so different versions are mixed in.'); tips.push('Choose the exact version. It is the best way to get a sharper answer.'); }
   else if (!known) { why.push(`No ad near this year says '${car.trim}', so the estimate comes from the class in general.`); tips.push(`Check that '${car.trim}' is the right version.`); }
   if (car.source === FB) why.push('There are no Facebook ads in the data. Mzad prices are used, because both are mostly private sellers.');
+  else if (!D.curve[car.source]) why.push(`There are no ${car.source} ads in the data yet. Mzad prices are used until you press Quick update.`);
   if (s.close < 8) tips.push('There are few cars like this for sale. Look at the similar ads yourself before you decide.');
   Object.assign(out, { why, tips });
 }

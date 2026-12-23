@@ -1,5 +1,5 @@
 // Keeps Bikam's own files on the phone, so it opens without internet. The car photos are put in their own store by app.js.
-const APP = 'bikam-app-2026-12-23-682cd2';
+const APP = 'bikam-app-2026-12-23-7f5a33';
 const FILES = ["./", "index.html", "style.css", "engine.js", "app.js", "photos.json", "manifest.webmanifest", "readex-latin.woff2", "readex-arabic.woff2", "icon-180.png", "icon-192.png", "icon-512.png"];
 self.addEventListener('install', e => e.waitUntil(caches.open(APP).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('bikam-app-') && k !== APP).map(k => caches.delete(k)))).then(() => self.clients.claim())));
